@@ -36,7 +36,11 @@ class IndexedDBStorage {
 
       const result = await Promise.all(
         values.map(async (entry) => {
-          await store.put(entry.value, entry.key);
+          if (entry.value === null) {
+            await store.delete(entry.key);
+          } else {
+            await store.put(entry.value, entry.key);
+          }
           return { key: entry.key, value: entry.value };
         })
       );
@@ -56,9 +60,10 @@ class IndexedDBStorage {
 
       await Promise.all(
         keys.map(async (key) => {
-          await store.delete(key);
+          return store.delete(key);
         })
       );
+      await tx.done;
     } catch (e: any) {
       throw this.createError(e);
     }
@@ -67,7 +72,9 @@ class IndexedDBStorage {
   clearStorage = async (): Promise<void> => {
     try {
       const db = await this.db();
-      await db.clear(registry.TableName);
+      const tx = db.transaction(registry.TableName, "readwrite");
+      tx.objectStore(registry.TableName).clear();
+      await tx.done;
     } catch (e: any) {
       throw this.createError(e);
     }

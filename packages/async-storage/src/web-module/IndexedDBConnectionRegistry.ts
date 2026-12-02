@@ -20,6 +20,10 @@ class IndexedDBConnectionRegistry {
 
   public TableName = WebStorageTableName;
 
+  public remove(dbName: string): void {
+    this.registry.delete(dbName);
+  }
+
   public getOrCreate(dbName: string): Promise<IDBPDatabase<AsyncStorageWeb>> {
     if (this.registry.has(dbName)) {
       return this.registry.get(dbName)!;
@@ -33,7 +37,7 @@ class IndexedDBConnectionRegistry {
       blocked: (
         currentVersion: number,
         blockedVersion: number | null,
-        _: IDBVersionChangeEvent
+        _event: IDBVersionChangeEvent
       ) => {
         throw AsyncStorageError.jsError(
           `New version (${blockedVersion}) is blocked by current one (${currentVersion})`,
@@ -41,23 +45,23 @@ class IndexedDBConnectionRegistry {
         );
       },
       blocking: (
-        currentVersion: number,
-        blockedVersion: number | null,
-        _: IDBVersionChangeEvent
+        _currentVersion: number,
+        _blockedVersion: number | null,
+        event: IDBVersionChangeEvent
       ) => {
-        throw AsyncStorageError.jsError(
-          `Current db version (${currentVersion}) is blocking upgrade to next version (${blockedVersion})`,
-          AsyncStorageError.Type.WebStorageError
-        );
+        (event.target as IDBDatabase | null)?.close();
+        this.registry.delete(dbName);
+      },
+      terminated: () => {
+        this.registry.delete(dbName);
       },
     });
 
     this.registry.set(dbName, db);
 
-    // in case of error while opening, clear the storage to retry
-    db.catch((err) => {
+    // in case of error while opening, clear the entry so the open can be retried
+    db.catch(() => {
       this.registry.delete(dbName);
-      throw err;
     });
 
     return db;

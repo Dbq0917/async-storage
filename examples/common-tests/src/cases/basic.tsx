@@ -196,6 +196,59 @@ export function useBasicTest(storage: AsyncStorage): TestRunner {
         await storage.getItem("item1"),
         "confirms empty string is saved"
       );
+
+      const semanticKey = "storage-semantics-key";
+      test.assert(
+        undefined,
+        await storage.setItem(semanticKey, "first-value"),
+        "stores a value for the semantic checks"
+      );
+      test.assert(
+        undefined,
+        await storage.removeItem(semanticKey),
+        "removes the key before rewriting it"
+      );
+      test.assert(
+        null,
+        await storage.getItem(semanticKey),
+        "does not read the old value after removal resolves"
+      );
+      test.assert(
+        "second-value",
+        await storage
+          .setItem(semanticKey, "second-value")
+          .then(() => storage.getItem(semanticKey)),
+        "reads the new value when the same key is written again"
+      );
+      test.assert(
+        [semanticKey],
+        await storage.getAllKeys(),
+        "the rewritten key is listed exactly once"
+      );
+
+      const nullKey = "null-value-key";
+      test.assert(
+        undefined,
+        await storage.setItem(nullKey, "to-be-nulled"),
+        "stores a value before writing null over it"
+      );
+      test.assert(
+        undefined,
+        await storage.setMany({ [nullKey]: null as unknown as string }),
+        "treats a null value as a removal"
+      );
+      test.assert(
+        null,
+        await storage.getItem(nullKey),
+        "reads null instead of a stored null tombstone"
+      );
+      test.assert(
+        [],
+        await storage
+          .getAllKeys()
+          .then((keys) => keys.filter((key) => key === nullKey)),
+        "does not count the null tombstone as a live key"
+      );
     } catch (e) {
       test.report(e);
     }
