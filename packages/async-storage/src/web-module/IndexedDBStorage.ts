@@ -1,5 +1,6 @@
 import { AsyncStorageError } from "../AsyncStorageError";
 import registry from "./IndexedDBConnectionRegistry";
+import localStorageMigration from "./LocalStorageMigration";
 
 class IndexedDBStorage {
   constructor(private dbName: string) {}
@@ -9,6 +10,7 @@ class IndexedDBStorage {
   ): Promise<{ key: string; value: string | null }[]> => {
     try {
       const db = await this.db();
+      await this.migrate(db);
       const tx = db.transaction(registry.TableName, "readonly");
       const store = tx.objectStore(registry.TableName);
 
@@ -31,6 +33,7 @@ class IndexedDBStorage {
   ): Promise<{ key: string; value: string | null }[]> => {
     try {
       const db = await this.db();
+      await this.migrate(db);
       const tx = db.transaction(registry.TableName, "readwrite");
       const store = tx.objectStore(registry.TableName);
 
@@ -51,6 +54,7 @@ class IndexedDBStorage {
   removeValues = async (keys: string[]): Promise<void> => {
     try {
       const db = await this.db();
+      await this.migrate(db);
       const tx = db.transaction(registry.TableName, "readwrite");
       const store = tx.objectStore(registry.TableName);
 
@@ -67,6 +71,7 @@ class IndexedDBStorage {
   clearStorage = async (): Promise<void> => {
     try {
       const db = await this.db();
+      await this.migrate(db);
       await db.clear(registry.TableName);
     } catch (e: any) {
       throw this.createError(e);
@@ -76,6 +81,7 @@ class IndexedDBStorage {
   getKeys = async (): Promise<string[]> => {
     try {
       const db = await this.db();
+      await this.migrate(db);
       return await db.getAllKeys(registry.TableName);
     } catch (e: any) {
       throw this.createError(e);
@@ -83,6 +89,14 @@ class IndexedDBStorage {
   };
 
   private db = () => registry.getOrCreate(this.dbName);
+
+  private migrate = (db: Awaited<ReturnType<IndexedDBStorage["db"]>>) =>
+    localStorageMigration.run(
+      this.dbName,
+      db,
+      registry.TableName,
+      registry.MetaTable
+    );
 
   private createError(e: any): AsyncStorageError {
     if (e instanceof AsyncStorageError) {

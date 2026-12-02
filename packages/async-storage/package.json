@@ -21,6 +21,8 @@
     "prepare": "yarn build",
     "build": "del-cli lib && bob build",
     "build:watch": "watch 'bob build' src",
+    "test": "vitest run",
+    "test:watch": "vitest",
     "test:ts": "tsc --noEmit",
     "test:lint": "eslint src/*.{js,ts,tsx}"
   },
@@ -55,11 +57,13 @@
     "@types/react": "^19.0.0",
     "del-cli": "^5.1.0",
     "eslint": "9.34.0",
+    "fake-indexeddb": "^6",
     "prettier": "3.6.2",
     "react": "19.0.0",
     "react-native": "0.79.6",
     "react-native-builder-bob": "^0.40.13",
     "typescript": "5.9.2",
+    "vitest": "^3",
     "watch": "1.0.2"
   },
   "peerDependencies": {

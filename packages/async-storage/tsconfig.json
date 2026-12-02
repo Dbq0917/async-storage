@@ -23,5 +23,6 @@
     "strict": true,
     "target": "ESNext",
     "verbatimModuleSyntax": true
-  }
+  },
+  "exclude": ["vitest.config.ts", "src/**/__tests__/**"]
 }

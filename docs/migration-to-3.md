@@ -49,6 +49,20 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 await AsyncStorage.setItem("foo", "bar");
 ```
 
+### Web data is migrated from localStorage to IndexedDB
+
+On web, v2 stored data in `localStorage`, while v3 instances use IndexedDB.
+When a v3 storage instance is opened for the first time, it:
+
+- Upgrades the IndexedDB database to version 2 and adds a `meta` table.
+- Copies every legacy `localStorage` key into the database in batches.
+- Skips keys that already exist in IndexedDB, so new values are never overwritten.
+- Writes a completion marker to the `meta` table only after every key is copied.
+
+The migration is shared per database name, so multiple instances opened against
+the same database run it only once. Reads and writes wait for the migration to
+finish, ensuring legacy values are available on the first screen render.
+
 ### Callbacks removed - Promises only
 
 All methods are now promise-based.
