@@ -33,6 +33,13 @@ interface SharedStorage {
     suspend fun clear()
 }
 
-expect fun SharedStorage(context: PlatformContext, databaseName: String): SharedStorage
+expect fun SharedStorage(
+    context: PlatformContext,
+    databaseName: String,
+    maxEntries: Int? = null,
+): SharedStorage
 
-internal expect fun sharedStorageInMemory(context: PlatformContext): SharedStorage
+internal expect fun sharedStorageInMemory(
+    context: PlatformContext,
+    maxEntries: Int? = null,
+): SharedStorage

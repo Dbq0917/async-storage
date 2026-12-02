@@ -11,12 +11,17 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.asExecutor
 import org.asyncstorage.shared_storage.database.DatabaseFiles
 import org.asyncstorage.shared_storage.database.StorageDatabase
+import org.asyncstorage.shared_storage.database.StorageDatabaseMigration1To2
 import org.asyncstorage.shared_storage.database.of
 import org.asyncstorage.shared_storage.database.ofInMemory
 
 @Suppress("unused") // used in consumer app
 @OptIn(DelicateCoroutinesApi::class, ExperimentalCoroutinesApi::class)
-actual fun SharedStorage(context: PlatformContext, databaseName: String): SharedStorage {
+actual fun SharedStorage(
+    context: PlatformContext,
+    databaseName: String,
+    maxEntries: Int?,
+): SharedStorage {
 
     val dbFiles = DatabaseFiles.of(context, databaseName)
     val writeDispatcher = Dispatchers.IO.limitedParallelism(1, "$databaseName-writer")
@@ -29,18 +34,23 @@ actual fun SharedStorage(context: PlatformContext, databaseName: String): Shared
             .setQueryExecutor(readDispatcher.asExecutor())
             .setTransactionExecutor(writeDispatcher.asExecutor())
             .setJournalMode(RoomDatabase.JournalMode.WRITE_AHEAD_LOGGING)
+            .addMigrations(StorageDatabaseMigration1To2)
             .build()
 
-    return SharedStorageImpl(db, dbFiles)
+    return SharedStorageImpl(db, dbFiles, maxEntries)
 }
 
-internal actual fun sharedStorageInMemory(context: PlatformContext): SharedStorage {
+internal actual fun sharedStorageInMemory(
+    context: PlatformContext,
+    maxEntries: Int?,
+): SharedStorage {
     val db =
         Room.inMemoryDatabaseBuilder<StorageDatabase>(context)
             .setJournalMode(RoomDatabase.JournalMode.WRITE_AHEAD_LOGGING)
+            .addMigrations(StorageDatabaseMigration1To2)
             .build()
 
-    return SharedStorageImpl(db, DatabaseFiles.ofInMemory())
+    return SharedStorageImpl(db, DatabaseFiles.ofInMemory(), maxEntries)
 }
 
 // as per https://blog.p-y.wtf/parallelism-with-android-sqlite

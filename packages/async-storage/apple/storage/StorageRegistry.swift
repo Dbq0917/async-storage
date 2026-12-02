@@ -27,7 +27,11 @@
 
             return rnStorages[dbName] ?? {
                 let storage = storages[dbName] ?? {
-                    let s = SharedStorage(context: PlatformContext.Instance(), databaseName: dbName)
+                    let s = SharedStorage(
+                        context: PlatformContext.Instance(),
+                        databaseName: dbName,
+                        maxEntries: nil
+                    )
                     storages[dbName] = s
                     return s
                 }()
@@ -44,7 +48,11 @@
             }
 
             return storages[dbName] ?? {
-                let s = SharedStorage(context: PlatformContext.Instance(), databaseName: dbName)
+                let s = SharedStorage(
+                    context: PlatformContext.Instance(),
+                    databaseName: dbName,
+                    maxEntries: nil
+                )
                 storages[dbName] = s
                 return s
             }()

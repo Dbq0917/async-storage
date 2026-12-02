@@ -18,8 +18,11 @@ import org.asyncstorage.shared_storage.database.StorageEntry
  * row level, non-observed requested keys will trigger emits. Therefor, flow returned has
  * .distinctUntilChanged to mimic row level update.
  */
-internal class SharedStorageImpl(val database: StorageDatabase, files: DatabaseFiles) :
-    SharedStorage {
+internal class SharedStorageImpl(
+    val database: StorageDatabase,
+    files: DatabaseFiles,
+    private val maxEntries: Int? = null,
+) : SharedStorage {
 
     private val storage = database.storageDao()
     private val log = Logger.withTag("AsyncStorage:${files.databaseName}")
@@ -41,11 +44,14 @@ internal class SharedStorageImpl(val database: StorageDatabase, files: DatabaseF
     override suspend fun setValues(entries: List<Entry>): List<Entry> =
         catchStorageException(log) {
             val values = entries.map(Entry::toStorageEntry)
-            storage.setValuesAndGet(values).toRequestedEntry(entries.map { it.key })
+            storage
+                .setValuesAndGet(values, maxEntries)
+                .toRequestedEntry(entries.map { it.key })
         }
 
-    override suspend fun removeValues(keys: List<String>) =
+    override suspend fun removeValues(keys: List<String>) {
         catchStorageException(log) { storage.removeValues(keys) }
+    }
 
     override suspend fun getKeys(): List<String> = catchStorageException(log) { storage.getKeys() }
 

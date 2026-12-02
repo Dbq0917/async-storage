@@ -10,7 +10,11 @@ struct ComposeView: UIViewControllerRepresentable {
     func updateUIViewController(_: UIViewController, context _: Context) {}
 }
 
-let v = SharedStorage_appleKt.SharedStorage(context: PlatformContext.Instance.shared, databaseName: "test-1")
+let v = SharedStorage_appleKt.SharedStorage(
+    context: PlatformContext.Instance.shared,
+    databaseName: "test-1",
+    maxEntries: nil
+)
 struct ContentView: View {
     @State var value: String? = nil
 
